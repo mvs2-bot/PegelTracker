@@ -28,6 +28,8 @@
             --lv0: #1d7a34; --lv1: #8a6d00; --lv2: #b25000; --lv3: #c93400; --lv4: #d70015;
             --radius: 18px; --radius-s: 12px; --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 14px rgba(0, 0, 0, .04);
             --pop: 0 12px 40px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .06);
+            /* Abdunkeln hinter Dialogen; Toast unten (dunkel wie bei iOS) */
+            --scrim: rgba(0, 0, 0, .32); --toast-bg: #2c2c2e; --toast-ink: #f5f5f7; --toast-act: #f5b445; --toast-err: #ff6961;
             --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
             /* Namen, die ios-nav.js erwartet */
             --border: var(--line); --accent: var(--p1); --card-hover: var(--hover); --muted: var(--mute);
@@ -41,6 +43,7 @@
             --ok: #30d158; --ok-soft: #0f2a16; --danger: #ff6961; --danger-soft: #3a1412; --warn: #ffb340; --warn-soft: #33240b;
             --lv0: #30d158; --lv1: #ffd60a; --lv2: #ffb340; --lv3: #ff8a3d; --lv4: #ff6961;
             --shadow: none; --pop: 0 16px 48px rgba(0, 0, 0, .6), 0 0 0 .5px rgba(255, 255, 255, .08);
+            --scrim: rgba(0, 0, 0, .55); --toast-bg: #3a3a3c;
         }
         [hidden] { display: none !important; }
         * { box-sizing: border-box; }
@@ -235,12 +238,12 @@
         .switch input:checked + span::after { transform: translateX(20px); }
         .switch input:focus-visible + span { outline: 2px solid var(--p1); outline-offset: 2px; }
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; font-size: 14px; font-weight: 600; border: 0; border-radius: 12px;
-            background: var(--p1-fill); color: var(--on-p1); transition: filter .15s; }
+            background: var(--p1-fill); color: var(--on-p1); transition: filter .15s, background-color .15s, color .15s; }
         .btn:hover { filter: brightness(1.06); }
         .btn:disabled { opacity: .5; }
         .btn.ghost { background: var(--well); color: var(--ink); }
         .btn-add { display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 52px; margin-bottom: 14px; padding: 8px 16px;
-            border: 0; border-radius: 14px; background: var(--p1-fill); color: var(--on-p1); font-size: 15px; font-weight: 600; transition: filter .15s, transform .1s; }
+            border: 0; border-radius: 14px; background: var(--p1-fill); color: var(--on-p1); font-size: 15px; font-weight: 600; transition: filter .15s, transform .1s, background-color .15s, color .15s; }
         .btn-add:hover { filter: brightness(1.06); }
         .btn-add:active { transform: scale(.98); }
         .btn-add:disabled { background: var(--well); color: var(--mute); filter: none; transform: none; }
@@ -437,19 +440,61 @@
         /* Dialoge als Blatt */
         dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 20px; background: var(--card); color: var(--text); box-shadow: var(--pop); }
         dialog.small { width: min(400px, calc(100vw - 32px)); }
-        dialog::backdrop { background: rgba(0, 0, 0, .4); }
+        /* Fokus: Hintergrund abdunkeln + leicht weichzeichnen, Dialog blendet kurz ein (≤ 200 ms) */
+        dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+        dialog[open] { animation: dlgIn .2s ease-out; }
+        dialog[open]::backdrop { animation: fadeIn .2s ease-out; }
+        @keyframes dlgIn { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+        @keyframes fadeIn { from { opacity: 0; } }
+        /* Handy: Dialoge als Blatt von unten, im Daumenbereich */
+        @media (max-width: 767.98px) {
+            dialog, dialog.small { width: 100%; max-width: none; max-height: calc(100dvh - 32px); margin: auto 0 0; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+            dialog[open] { animation: sheetIn .22s ease-out; }
+            @keyframes sheetIn { from { transform: translateY(40%); opacity: 0; } }
+        }
         .dlg { padding: 18px; }
         .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
         .dlg-head > div { min-width: 0; }
         .dlg-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
         .dlg-head .hint { font-size: 13px; }
-        .dlg-head .icon-btn { width: 30px; height: 30px; background: var(--well); box-shadow: none; color: var(--mute); }
+        .dlg-head .icon-btn { width: 36px; height: 36px; flex: none; background: var(--well); box-shadow: none; color: var(--mute); }
         .dlg-head .icon-btn .ic { width: 15px; height: 15px; stroke-width: 2.2; }
         .dlg .chart { height: 190px; margin-bottom: 12px; }
         #timeForm { display: grid; gap: 14px; }
         #timeForm .dlg-head, #timeForm .group { margin-bottom: 0; }
         .dlg .btns { display: flex; gap: 8px; }
         .dlg .btns .btn { flex: 1; }
+        @media (max-width: 767.98px) { .dlg-head .icon-btn { width: 40px; height: 40px; } .dlg .btns .btn { min-height: 44px; } }
+
+        /* Rückmeldung: kurzer Puls + Häkchen im Knopf (wie .did im Dashboard) */
+        .did { animation: did .18s ease-out; }
+        @keyframes did { 50% { transform: scale(1.04); } }
+        .done, .done:disabled { position: relative; background: var(--ok-soft) !important; color: transparent !important; filter: none !important; opacity: 1 !important; }
+        .ok-lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; color: var(--ok); font-size: 14px; font-weight: 600; pointer-events: none;
+            animation: okIn .18s ease-out; }
+        .ok-lbl .ic { width: 18px; height: 18px; stroke-width: 2.4; }
+        .ok-lbl span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        @keyframes okIn { from { opacity: 0; filter: blur(4px); transform: scale(.7); } }
+        .drinks li.pending { opacity: .55; }
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+        /* Toast unten, z. B. „Gelöscht · Rückgängig“ */
+        .toast { position: fixed; z-index: 60; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+            width: max-content; max-width: min(440px, calc(100vw - 32px)); min-height: 48px; margin: 0; padding: 6px 6px 6px 16px; border: 0; border-radius: 14px;
+            background: var(--toast-bg); color: var(--toast-ink); box-shadow: var(--pop); font-size: 14px; font-weight: 500; animation: toastIn .2s ease-out; }
+        .toast:not(:has(button:not([hidden]))) { padding-right: 16px; }
+        .toast .ic { width: 18px; height: 18px; color: var(--toast-err); }
+        .toast button { flex: none; min-width: 44px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--toast-act); font-size: 14px; font-weight: 600; }
+        .toast button:hover { background: rgba(255, 255, 255, .08); }
+        @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } }
+        @media (max-width: 767.98px) { .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } dialog .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
+
+        /* Fitts: am Touchscreen größere Trefferflächen, Optik bleibt gleich */
+        @media (pointer: coarse) {
+            .row-btn { position: relative; width: 40px; height: 40px; margin-left: -4px; }
+            .row-btn::after { content: ""; position: absolute; inset: -2px; }
+            .addto { min-height: 40px; }
+        }
 
         /* Untere Tab-Leiste: NUR auf dem Handy (< 768 px). Am Desktop bleibt die Bedienung wie bisher (Segmente oben). */
         .tabbar { display: none; }
@@ -486,7 +531,7 @@
             body.adding #entryCard { outline: 1.5px solid color-mix(in srgb, var(--p1-fill) 55%, transparent); outline-offset: -1.5px; }
         }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
-        @media (prefers-reduced-transparency: reduce) { header { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+        @media (prefers-reduced-transparency: reduce) { header { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; } }
     </style>
 <script src="shared/ios-nav.js" data-bottom="84" defer></script>
 </head>
@@ -841,6 +886,10 @@
     </form>
 </dialog>
 
+<!-- Toast (z. B. „Gelöscht · Rückgängig“); wird bei offenem Dialog in den Dialog gehängt, damit er bedienbar bleibt -->
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastTxt"></span><button id="toastAct" type="button" hidden>Rückgängig</button></div>
+<div id="srLive" class="sr" role="status" aria-live="polite"></div>
+
 <script>
 /* PegelTracker – Verbindung zu Supabase (Core-Projekt, gemeinsam mit TravelBase und Questlog)
    Publishable Key darf öffentlich sein; Schutz über Login + Zugriffsregeln (supabase/pegeltracker_core.sql).
@@ -1148,6 +1197,34 @@ function errorText(e) {
     if (isNetErr(e)) return 'Keine Verbindung zum Server. Bist du online?';
     return m;
 }
+/* ═════════ Rückmeldung ═════════
+   pulse(el): kurzer Puls · confirmBtn(btn, text): Häkchen + Text im Knopf (ca. 1,2 s) · toast(text, opts): Hinweis unten, optional mit Aktion */
+function pulse(el) { if (!el) return; el.classList.remove('did'); void el.offsetWidth; el.classList.add('did'); }
+function clearDone(btn) {
+    if (!btn) return;
+    clearTimeout(btn._okT); btn.classList.remove('done');
+    const l = btn.querySelector(':scope > .ok-lbl'); if (l) l.remove();
+}
+function confirmBtn(btn, text) {
+    if (!btn) return;
+    clearDone(btn);
+    const l = document.createElement('span'); l.className = 'ok-lbl'; l.setAttribute('aria-hidden', 'true');
+    l.innerHTML = ic('check') + '<span>' + esc(text) + '</span>';
+    btn.append(l); btn.classList.add('done'); pulse(btn);
+    $('#srLive').textContent = text;
+    btn._okT = setTimeout(() => clearDone(btn), 1200);
+}
+function toast(text, { action, onAction, error = false, ms } = {}) {
+    const t = $('#toast'), a = $('#toastAct');
+    (document.querySelector('dialog[open]') || document.body).append(t);   /* bei offenem Dialog dort, sonst nicht bedienbar */
+    $('#toastTxt').innerHTML = (error ? ic('alert') : '') + esc(text);
+    a.hidden = !action; a.textContent = action || '';
+    a.onclick = () => { hideToast(); onAction && onAction(); };
+    t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+    clearTimeout(toast.t); toast.t = setTimeout(hideToast, ms || (action ? 5000 : 3000));
+}
+function hideToast() { clearTimeout(toast.t); $('#toast').hidden = true; }
+
 function banner(html) { const b = $('#banner'); b.hidden = !html; b.innerHTML = html || ''; }
 function flash(text, ok = true) {
     const m = $('#entryMsg'); m.hidden = false; m.textContent = text;
@@ -1186,24 +1263,34 @@ async function insertDrink(d, at, withFood) {
         name: d.name, category: d.category || 'other', volume_ml: d.volume_ml, abv: d.abv || 0,
         caffeine_mg: d.caffeine_mg || 0, with_food: withFood, consumed_at: new Date(at).toISOString()
     };
+    /* Optimistisch: sofort als „wird gespeichert“ anzeigen, nach der Antwort durch die echte Zeile ersetzen */
+    const tmp = { ...row, id: 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2), pending: true };
+    S.drinks.push(tmp);
     try {
         const saved = check(await sb.from('pegel_drinks').insert(row).select().single());
-        S.drinks.push(saved);
+        const i = S.drinks.indexOf(tmp);
+        if (i >= 0) S.drinks[i] = saved; else if (!S.drinks.some(x => x.id === saved.id)) S.drinks.push(saved);
+        if (S.miniSeen) S.miniSeen.add(String(saved.id));   /* Symbol nicht ein zweites Mal aufploppen lassen */
         cacheSet('drinks_' + S.viewId, { drinks: S.drinks, custom: S.custom }); syncOk();
         return saved;
-    } catch (e) { syncFail(e); throw e; }
+    } catch (e) { S.drinks = S.drinks.filter(x => x !== tmp); syncFail(e); throw e; }
 }
 
-async function addDrink(d) {
+async function addDrink(d, btn = $('#confirmAdd')) {
     if (!viewingSelf()) return;
-    try {
-        await insertDrink(d, +new Date($('#entryTime').value || Date.now()), $('#foodToggle').checked);
-        flash(`${d.name} eingetragen.`);
-        /* Datum und Uhrzeit bleiben wie eingestellt; ungeänderte Zeit läuft weiter mit „jetzt“ */
-        clearPick();
-        recompute(); render();
-        return true;
-    } catch (e) { flash(errorText(e), false); return false; }
+    const saving = insertDrink(d, +new Date($('#entryTime').value || Date.now()), $('#foodToggle').checked);
+    /* sofort zeigen (Doherty < 400 ms): Häkchen im Knopf, Getränk schon in Pegel und Liste.
+       Datum und Uhrzeit bleiben wie eingestellt; ungeänderte Zeit läuft weiter mit „jetzt“ */
+    $('#entryMsg').hidden = true;
+    clearPick();
+    confirmBtn(btn, `${d.name} eingetragen`);
+    recompute(); render();
+    try { await saving; recompute(); render(); return true; }
+    catch (e) {
+        clearDone(btn);
+        if (!picked && btn.id === 'confirmAdd') setPick(d);   /* Auswahl zurück, damit „nochmal“ ein Tipp ist */
+        flash(errorText(e), false); recompute(); render(); return false;
+    }
 }
 
 /* Zeitpunkt eines vorhandenen Getränks ändern (aktuelle Session und Historie) */
@@ -1237,26 +1324,43 @@ async function saveTimeEdit() {
             const i = S.sessions.findIndex(s => s.drinks.some(x => x.id === d.id));
             if (i >= 0) openDetail(i); else $('#detailDlg').close();
         }
+        toast(`${d.name}: jetzt ${fmtWhen(d.consumed_at)} Uhr`);
     } catch (e) { $('#tMsg').hidden = false; $('#tMsg').textContent = errorText(e); }
     finally { $('#tSave').disabled = false; }
 }
 
+/* Detailansicht nach einer Änderung neu aufbauen: Session mit einem der Getränke ids suchen, sonst schließen */
+function refreshDetail(ids) {
+    if (!$('#detailDlg').open) return;
+    const i = S.sessions.findIndex(s => s.drinks.some(x => ids.includes(String(x.id))));
+    if (i >= 0) openDetail(i); else $('#detailDlg').close();
+}
+/* Löschen ohne Rückfrage: sofort weg, Toast bietet 5 s „Rückgängig“ (stellt das Getränk neu ein) */
 async function deleteDrink(id) {
-    if (!viewingSelf() || !confirm('Getränk löschen?')) return;
+    if (!viewingSelf()) return;
+    const d = S.drinks.find(x => String(x.id) === String(id)); if (!d || d.pending) return;
     /* Bei offener Detailansicht merken, welche Getränke in der Session übrig bleiben */
-    const detailWasOpen = $('#detailDlg').open;
-    const old = detailWasOpen ? S.sessions.find(s => s.drinks.some(x => String(x.id) === String(id))) : null;
-    const rest = old ? old.drinks.filter(x => String(x.id) !== String(id)).map(x => String(x.id)) : [];
+    const old = $('#detailDlg').open ? S.sessions.find(s => s.drinks.includes(d)) : null;
+    const rest = old ? old.drinks.filter(x => x !== d).map(x => String(x.id)) : [];
+    S.drinks = S.drinks.filter(x => x !== d);
+    recompute(); render(); refreshDetail(rest);
+    const del = sb.from('pegel_drinks').delete().eq('id', d.id).then(check);
+    toast(`${d.name} gelöscht`, { action: 'Rückgängig', onAction: () => undoDelete(d, del) });
+    try { await del; cacheSet('drinks_' + S.viewId, { drinks: S.drinks, custom: S.custom }); syncOk(); }
+    catch (e) {
+        syncFail(e);
+        if (!S.drinks.includes(d)) S.drinks.push(d);
+        recompute(); render(); refreshDetail([...rest, String(d.id)]);
+        toast(errorText(e), { error: true });
+    }
+}
+async function undoDelete(d, del) {
+    try { await del; } catch (e) { return; }   /* Löschen schlug fehl: Getränk ist schon zurück */
     try {
-        check(await sb.from('pegel_drinks').delete().eq('id', id));
-        S.drinks = S.drinks.filter(d => d.id !== id); syncOk();
-        recompute(); render();
-        /* Detailansicht offen lassen und neu aufbauen; schließen nur, wenn die Session leer ist */
-        if (detailWasOpen) {
-            const i = S.sessions.findIndex(s => s.drinks.some(x => rest.includes(String(x.id))));
-            if (i >= 0) openDetail(i); else $('#detailDlg').close();
-        }
-    } catch (e) { alert(errorText(e)); }
+        const saved = await insertDrink(d, +new Date(d.consumed_at), d.with_food);
+        if (d.note) check(await sb.from('pegel_drinks').update({ note: d.note }).eq('id', saved.id));
+        recompute(); render(); refreshDetail([String(saved.id)]);
+    } catch (e) { toast(errorText(e), { error: true }); recompute(); render(); }
 }
 
 function recompute() {
@@ -1364,11 +1468,11 @@ function drinkRow(d) {
     if (d.abv > 0) meta.push(nf(d.abv, 1) + ' %', nf(grams(d), 0) + ' g');
     if (d.caffeine_mg > 0) meta.push(nf(d.caffeine_mg, 0) + ' mg Koffein');
     if (d.with_food) meta.push(ic('food') + 'mit Essen');
-    return `<li>
+    return `<li${d.pending ? ' class="pending"' : ''}>
         <span class="time">${fmtTime(d.consumed_at)}</span>
         <span class="badge-ic${d.abv > 0 ? '' : ' caf'}">${drinkIc(d)}</span>
         <span class="txt"><b>${esc(d.name)}</b><span>${meta.join(' · ')}</span></span>
-        ${viewingSelf() ? `<button class="row-btn" type="button" data-edit="${d.id}" aria-label="Zeitpunkt ändern" title="Zeitpunkt ändern">${ic('clock')}</button>
+        ${viewingSelf() && !d.pending ? `<button class="row-btn" type="button" data-edit="${d.id}" aria-label="Zeitpunkt ändern" title="Zeitpunkt ändern">${ic('clock')}</button>
         <button class="row-btn del" type="button" data-del="${d.id}" aria-label="Löschen" title="Löschen">${ic('trash')}</button>` : ''}
     </li>`;
 }
@@ -1581,6 +1685,7 @@ function paintPick() {
     if (qi >= 0) $('#stdSel').value = '';
     const btn = $('#confirmAdd');
     btn.disabled = !picked;
+    if (picked) clearDone(btn);
     if (!picked) {
         $('#confirmMain').textContent = 'Erst Getränk auswählen';
         $('#confirmSub').hidden = true;
@@ -1622,13 +1727,13 @@ document.addEventListener('click', e => {
 $('#stdSel').onchange = () => setPick(stdDrink($('#stdSel').value));
 $('#confirmAdd').onclick = async () => {
     if (!picked) return;
-    const btn = $('#confirmAdd'); btn.disabled = true;
-    const ok = await addDrink(picked);
-    if (!ok) paintPick();
+    await addDrink(picked);
 };
 /* „Jetzt“ (Wert = aktuelle Minute) lässt die Zeit wieder automatisch mitlaufen */
 $('#entryTime').addEventListener('input', () => { entryTimeTouched = $('#entryTime').value !== localInput(Date.now()); paintPick(); });
 $('#foodToggle').addEventListener('change', paintPick);
+/* Tippen auf den abgedunkelten Hintergrund schließt den Dialog (Ziel ist dann das <dialog> selbst, nicht .dlg) */
+document.querySelectorAll('dialog').forEach(dl => dl.addEventListener('click', e => { if (e.target === dl) dl.close(); }));
 $('#timeForm').onsubmit = e => { e.preventDefault(); saveTimeEdit(); };
 /* Manuelle Eingabe – gleiches Formular bei Eintragen (Präfix m) und Nachtragen (Präfix bm) */
 async function readManual(p, fail) {
@@ -1652,20 +1757,22 @@ async function readManual(p, fail) {
 $('#manualForm').onsubmit = async e => {
     e.preventDefault();
     const d = await readManual('m', t => flash(t, false)); if (!d) return;
-    await addDrink(d);
+    const done = addDrink(d, e.target.querySelector('[type=submit]'));
     e.target.reset();
+    await done;
 };
 $('#bfManualForm').onsubmit = async e => {
     e.preventDefault();
     const d = await readManual('bm', t => bfMsg(t, false)); if (!d) return;
-    await bfAdd(d);
+    const done = bfAdd(d, e.target.querySelector('[type=submit]'));
     e.target.reset();
+    await done;
 };
 
 /* ═════════ Nachtragen (Historie) ═════════
    Tag einmal wählen, Getränk auswählen, mit „Hinzufügen“ eintragen. Der Zeitpunkt bleibt danach wie eingestellt. */
 const BF_GAP = 30 * MIN;
-const BF = { day: null, t: null, busy: false, scrolledFor: null, pick: null };
+const BF = { day: null, t: null, scrolledFor: null, pick: null };
 const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d; };
 const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return dayStart(d); };
 const atHour = (day, h) => { const d = new Date(day); d.setHours(h, 0, 0, 0); return +d; };
@@ -1698,7 +1805,8 @@ function renderBackfill(now = Date.now()) {
     document.querySelectorAll('[data-bf-quick]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.bfQuick === qi)));
     if (qi >= 0) $('#bfSel').value = '';
     const add = $('#bfAdd');
-    add.disabled = !BF.pick || BF.busy || future;
+    add.disabled = !BF.pick || future;
+    if (BF.pick) clearDone(add);
     add.querySelector('.m').innerHTML = BF.pick ? `${ic('plus')}<span>${esc(BF.pick.name)} hinzufügen</span>` : 'Erst Getränk auswählen';
     add.querySelector('.s').hidden = !BF.pick;
     add.querySelector('.s').textContent = `${fmtDayShort(BF.t)}, ${fmtTime(BF.t)} Uhr${$('#bfFood').checked ? ' · mit Essensgrundlage' : ''}`;
@@ -1708,17 +1816,16 @@ function renderBackfill(now = Date.now()) {
     $('#bfList').innerHTML = list.length ? list.map(drinkRow).join('')
         : '<li><span class="none">An diesem Tag ist noch nichts eingetragen.</span></li>';
 }
-async function bfAdd(d) {
-    if (!d || BF.busy || !viewingSelf()) return;
+async function bfAdd(d, btn = $('#bfAdd')) {
+    if (!d || !viewingSelf()) return;
     if (BF.t > Date.now()) return bfMsg('Der Zeitpunkt liegt in der Zukunft.', false);
-    BF.busy = true; renderBackfill();
-    const at = BF.t;
-    try {
-        await insertDrink(d, at, $('#bfFood').checked);
-        BF.pick = null; $('#bfSel').value = '';
-        bfMsg(`${d.name} am ${fmtDayShort(at)} um ${fmtTime(at)} Uhr eingetragen.`);
-    } catch (e) { bfMsg(errorText(e), false); }
-    BF.busy = false;
+    /* optimistisch wie beim Eintragen: sofort in der Liste, Häkchen im Knopf */
+    const saving = insertDrink(d, BF.t, $('#bfFood').checked);
+    BF.pick = null; $('#bfSel').value = ''; $('#bfMsg').hidden = true;
+    confirmBtn(btn, `${d.name} nachgetragen`);
+    recompute(); render();
+    try { await saving; }
+    catch (e) { clearDone(btn); if (!BF.pick && btn.id === 'bfAdd') BF.pick = d; bfMsg(errorText(e), false); }
     recompute(); render();
 }
 document.addEventListener('click', e => {
@@ -1805,16 +1912,26 @@ $('#custList').addEventListener('click', async e => {
     if (e.target.closest('[data-cust-cancel]')) { custEdit = null; return renderCustom(); }
     if (e.target.closest('[data-cust-save]')) return saveCustomName(id, li.querySelector('input').value);
     if (e.target.closest('[data-cust-del]')) {
+        /* ohne Rückfrage löschen, 5 s „Rückgängig“; eingetragene Getränke bleiben ohnehin erhalten */
         const d = S.custom.find(c => c.id === id);
-        if (!confirm(`„${d.name}“ aus deinen eigenen Getränken löschen? Bereits eingetragene Getränke bleiben erhalten.`)) return;
         try {
             check(await sb.from('pegel_custom_drinks').delete().eq('id', id));
             S.custom = S.custom.filter(c => c.id !== id); buildEntry(); profMsg('#custMsg', '');
             cacheSet('drinks_' + S.viewId, { drinks: S.drinks, custom: S.custom });
+            toast(`„${d.name}“ gelöscht`, { action: 'Rückgängig', onAction: () => undoCustomDelete(d) });
         } catch (err) { profMsg('#custMsg', errorText(err)); }
         renderCustom();
     }
 });
+async function undoCustomDelete(d) {
+    try {
+        const { name, category, volume_ml, abv, caffeine_mg } = d;
+        const row = check(await sb.from('pegel_custom_drinks').upsert({ name, category, volume_ml, abv, caffeine_mg }, { onConflict: 'user_id,name' }).select().single());
+        S.custom = S.custom.filter(c => c.id !== row.id).concat(row).sort((a, b) => a.name.localeCompare(b.name));
+        buildEntry(); renderCustom();
+        cacheSet('drinks_' + S.viewId, { drinks: S.drinks, custom: S.custom });
+    } catch (e) { toast(errorText(e), { error: true }); }
+}
 $('#custList').addEventListener('keydown', e => {
     if (e.target.tagName !== 'INPUT') return;
     const li = e.target.closest('[data-cust]'), id = S.custom.find(c => String(c.id) === li.dataset.cust)?.id;
@@ -1838,7 +1955,7 @@ $('#bodyForm').onsubmit = async e => {
         Object.assign(meP(), row);
         cacheSet('people_' + S.user.id, { role: S.role, people: S.people });
         recompute(); render(); renderProfile();
-        profMsg('#bodyMsg', 'Gespeichert. Die Berechnung nutzt jetzt deine Daten.', true);
+        confirmBtn(b, 'Gespeichert');
     } catch (err) { profMsg('#bodyMsg', errorText(err)); }
     finally { b.disabled = false; }
 };
@@ -1856,6 +1973,7 @@ $('#csvBtn').onclick = () => {
     a.download = `pegeltracker-${localInput(Date.now()).slice(0, 10)}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    confirmBtn($('#csvBtn'), 'Heruntergeladen');
 };
 /* Hinweis „Jetzt ergänzen“: am Handy direkt zu den Körperdaten auf der Profil-Seite */
 document.addEventListener('click', e => {
@@ -2033,6 +2151,15 @@ async function start(session) {
     S.user = session ? { id: session.user.id, email: session.user.email } : null;
     $('#meBtn').hidden = !S.user;
     if (!S.user) { show('login'); return; }
+    S.viewId = S.user.id;
+    /* Sofortstart: liegt der letzte Stand im Cache, sofort anzeigen und im Hintergrund vom Server nachladen.
+       Sonst bleibt der Ladekreis, bis die Getränke da sind (kein falsches „0,00 ‰“). */
+    const cp = cacheGet('people_' + S.user.id), cd = cacheGet('drinks_' + S.user.id);
+    const fast = !!(cp && Array.isArray(cp.people) && cp.people.some(p => p.is_me) && cd && Array.isArray(cd.drinks));
+    if (fast) {
+        S.role = cp.role; S.people = cp.people; enterApp();
+        S.drinks = cd.drinks; S.custom = cd.custom || []; paintAll(); show('app');
+    }
     try {
         if (!(await withTimeout(loadPeople(), 10000))) { myName = S.user.email.split('@')[0]; paintMyAvatar(); loadMyAvatar(); show('none'); return; }
         cacheSet('people_' + S.user.id, { role: S.role, people: S.people });
@@ -2041,18 +2168,28 @@ async function start(session) {
         if (!c || !isNetErr(e)) { show('app'); banner(ic('alert') + '<span>' + esc(errorText(e)) + '</span>'); return; }
         S.role = c.role; S.people = c.people;
     }
-    const me = S.people.find(p => p.is_me);
-    myName = me.display_name || S.user.email; paintMyAvatar(); loadMyAvatar();
+    enterApp();
+    try { await loadDrinks(); } catch (e) { banner(ic('alert') + '<span>' + esc(errorText(e)) + '</span>'); }
+    paintAll(); show('app');
+}
+/* Kopf, Menü und Admin-Umschalter aus S.people; mehrfach aufrufbar (Cache, dann Server) */
+function enterApp() {
+    const me = S.people.find(p => p.is_me) || {};
+    myName = me.display_name || S.user.email; paintMyAvatar();
+    if (enterApp.uid !== S.user.id) { enterApp.uid = S.user.id; loadMyAvatar(); }   /* Avatar nur einmal laden */
     $('#adminLink').hidden = S.role !== 'admin';
-    S.viewId = S.user.id;
+    if (!S.people.some(p => p.id === S.viewId)) S.viewId = S.user.id;
     /* Admin: Umschalter auf die Bereiche der Mitglieder */
     const sel = $('#personSel');
     $('#personRow').hidden = !(S.role === 'admin' && S.people.length > 1);
     sel.innerHTML = S.people.map(p => `<option value="${p.id}">${p.is_me ? 'Ich' : esc(p.display_name)}</option>`).join('');
-    show('app');
-    try { await loadDrinks(); } catch (e) { banner(ic('alert') + '<span>' + esc(errorText(e)) + '</span>'); }
-    buildEntry();
-    $('#entryTime').value = localInput(Date.now());
+    sel.value = S.viewId;
+}
+/* Alles aus S neu zeichnen. Auswahlfelder nur neu bauen, wenn sich die eigenen Getränke geändert haben (sonst ginge die Auswahl verloren) */
+function paintAll() {
+    const sig = JSON.stringify(S.custom.map(c => [c.id, c.name, c.abv, c.caffeine_mg, c.volume_ml]));
+    if (sig !== paintAll.sig) { paintAll.sig = sig; buildEntry(); }
+    if (!entryTimeTouched) $('#entryTime').value = localInput(Date.now());
     recompute(); render();
     if (S.tab === 'bf') renderBackfill();   /* nach Neuladen auf „Nachtragen“ */
     renderProfile();

@@ -25,7 +25,10 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 - Views als `<section id="…View">`: `loadView`, `loginView`, `noAccessView` (Gates); `addView`, `dashView`, `bfView` (Nachtragen), `histView`, `profileView`. Umschalten über `setTab(t)`.
 - Theme: Inline-Skript im `<head>` setzt `.dark` an `<html>` aus `localStorage['overall-theme']`; `applyTheme(dark, save)`.
 - Zustand im Objekt `S` (`user`, `role`, `people`, `viewId`, `drinks`, `custom`, …); `render()` zeichnet alles neu, `recompute()` rechnet Sessions.
-- Hilfen: `$()` Selektor, `check(res)` wirft bei Supabase-Fehler, `withTimeout(p, ms)`, `flash(text, ok)`, `banner(html)`, `errorText(e)`.
+- Hilfen: `$()` Selektor, `check(res)` wirft bei Supabase-Fehler, `withTimeout(p, ms)`, `flash(text, ok)` (Fehler beim Eintragen), `banner(html)`, `errorText(e)`.
+- Rückmeldung: `confirmBtn(btn, text)` (Puls + Häkchen im Knopf, 1,2 s), `pulse(el)`, `toast(text, { action, onAction, error })` (unten, bei offenem Dialog im Dialog).
+- Start: `start()` zeigt sofort den Cache (`pt_cache_v1_people_<uid>`, `…drinks_<uid>`) und lädt im Hintergrund nach (`enterApp()`, `paintAll()`); ohne Cache Ladekreis bis die Getränke da sind.
+- Eintragen ist optimistisch: `insertDrink` legt eine Zeile `pending: true` (id `tmp-…`) an und ersetzt sie nach der Antwort; Löschen sofort mit Toast „Rückgängig“.
 - Rechenmodell: Konstanten in `MODEL`; `bodyModel` (Körperwasser 0,73 · fettfreie Masse aus `body_fat_pct` bzw. `muscle_pct`, sonst Watson), `simulate`, `buildSessions`, `zeroTime`, `cafEndTime`, `milestoneTime`.
 - Charts: Chart.js über `chartConfig()`, `renderLiveChart()`, `renderHistory()`.
 - Uhrzeit-Auswahl: eigenes Wheel-Picker-Widget (`mountWhen`).
@@ -49,7 +52,7 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 - Akzent Bernstein: `--p1 #b45309` (Text/Symbole), `--p1-fill #f2b445` (Flächen), `--p1-soft #fdf0e1`, `--on-p1 #1c1c1e`.
 - Koffein: `--caf #8a5a2b`, `--caf-soft`. Status: `--ok`, `--danger`, `--warn` (+ `-soft`).
 - Pegelstufen `--lv0` … `--lv4` (Grün → Rot; Grenzen 0 / <0,3 / 0,3 / 0,5 / 1,1 ‰), Zuordnung in `bacColor()`.
-- `--radius 18px`, `--radius-s 12px`, `--shadow`, `--pop`, `--font` (Systemschrift/SF).
+- `--radius 18px`, `--radius-s 12px`, `--shadow`, `--pop`, `--font` (Systemschrift/SF). Overlay: `--scrim`, Toast `--toast-bg|ink|act|err`.
 - Aliasse für `ios-nav.js`: `--border`, `--accent`, `--card-hover`, `--muted`.
 - Typo: 12–22 px, Basis 14 px; Überschriften 15 px/600, Labels 12 px/500. Karten Radius 18, Padding 16, Abstände 14.
 - Symbole: Linien-SVGs aus dem Sprite oben im `<body>`, keine Emojis. Touch-Ziele ≥ 34–44 px.
@@ -57,5 +60,7 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 ## Konventionen
 - Neue Farben immer als Variable in `:root` **und** `.dark`, nie hart im Markup.
 - Geteilte Dateien (`shared/ios-nav.js`, `overall-account.js`) nur im Original-Repo ändern und dann kopieren.
-- Keine Bestätigungsdialoge; Rückmeldung per `flash()` / Toast.
+- Keine Bestätigungsdialoge (`confirm`/`alert`); Löschen mit Toast „Rückgängig“, Erfolg per `confirmBtn()`.
+- Bewegung: häufige Aktionen ≤ 250 ms, nie blockierend; `prefers-reduced-motion` schaltet alles ab. Dialoge: Scrim-Token `--scrim` mit Blur, am Handy als Blatt von unten, Hintergrund-Tipp schließt.
+- Touch (`pointer: coarse`): Trefferflächen ≥ 44 px.
 - Alle Werte sind Schätzungen; Hinweis zur Fahrtüchtigkeit beibehalten.
