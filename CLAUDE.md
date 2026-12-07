@@ -4,9 +4,10 @@ Single-File-PWA (Promille + Koffein), gehostet über GitHub Pages unter `/PegelT
 Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, Kommentaren und Commits: Deutsch.
 
 ## Arbeitsweise (Token-Effizienz)
+- **Git: immer direkt auf `main`** (vorher `git pull --rebase`), keine Feature-Branches, keine Pull Requests, nie Force-Push. Hängt Code von einer noch nicht eingespielten Migration ab: erst nach Stefans „eingespielt“ pushen.
 - Nicht das ganze Repo einlesen. `index.html` hat ~2000 Zeilen: per `grep -n` die Stelle finden, dann gezielt Ausschnitte lesen.
-- Vor dem PR selbst prüfen: Syntax (JS in `<script>`), kaputte IDs/Referenzen, Design-Konsistenz mit den Tokens unten.
-- Bei Änderung an Architektur, Dateistruktur oder Schema diese Datei im selben PR anpassen (max. 150 Zeilen).
+- Vor dem Push selbst prüfen: Syntax (JS in `<script>`), kaputte IDs/Referenzen, Design-Konsistenz mit den Tokens unten.
+- Bei Änderung an Architektur, Dateistruktur oder Schema diese Datei im selben Commit anpassen (max. 150 Zeilen).
 - Keine Secrets eintragen. Erlaubt ist nur der öffentliche Publishable Key; niemals `service_role`/secret Key.
 
 ## Dateien
@@ -36,7 +37,7 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 ## Supabase-Anbindung
 - Gemeinsames Core-Projekt (alle Apps von mvs2-bot), Client: `supabase.createClient(PT_CONFIG.url, PT_CONFIG.key, …)`.
 - supabase-js `2.45.4` und Chart.js `4.4.1` über jsDelivr (gleiche URLs in `sw.js` → `EXTRA`).
-- **Schema liegt ausschließlich im Repo `supabase-core`** (Migration `20261020101500_pegeltracker_core.sql`). Schemaänderungen = neue Migration dort, eigener PR.
+- **Schema liegt ausschließlich im Repo `supabase-core`** (Migration `20261020101500_pegeltracker_core.sql`). Schemaänderungen = neue Migration dort, eigener Commit dort.
 - Tabellen:
   - `pegel_drinks` (id, user_id, consumed_at, name, category, volume_ml, abv, caffeine_mg, with_food, note, created_at)
   - `pegel_custom_drinks` (id, user_id, name, category, volume_ml, abv, caffeine_mg, created_at; unique `user_id,name`)
