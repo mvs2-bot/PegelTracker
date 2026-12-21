@@ -16,7 +16,7 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 | `index.html` | komplette App: CSS (Z. ~20–475), Markup/Views (~480–825), Skript (~826–Ende) |
 | `sw.js` | Service Worker. **Bei jeder Änderung an gecachten Dateien `V` (z. B. `pegeltracker-v30`) hochzählen.** |
 | `manifest.json`, `icon.svg`, `icons/` | PWA-Icons und Manifest |
-| `shared/ios-nav.js` | Kopie aus `mvs2-bot.github.io/shared/` (Zurück/Neu-laden-Leiste für iOS-Web-App). Nur im Original ändern. |
+| `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
 | `shared/ui-kit.css`, `shared/UI-KIT.md` | neues UI-Kit (Entwurf v1, Klassen `.ds-*`), noch nicht in `index.html` übernommen |
 | `entwurf/index.html` | Demo des neuen Kartendesigns mit Beispieldaten (speichert nichts) |
 | `docs/entwurf/*.png` | Screenshots des Entwurfs |
@@ -60,7 +60,7 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 
 ## Konventionen
 - Neue Farben immer als Variable in `:root` **und** `.dark`, nie hart im Markup.
-- Geteilte Dateien (`shared/ios-nav.js`, `overall-account.js`) nur im Original-Repo ändern und dann kopieren.
+- Geteilte Dateien (`ios-nav.js`, `overall-account.js`) kommen zentral aus `/shared/` (Dashboard-Repo); nur dort ändern, hier keine Kopien.
 - Keine Bestätigungsdialoge (`confirm`/`alert`); Löschen mit Toast „Rückgängig“, Erfolg per `confirmBtn()`.
 - Bewegung: häufige Aktionen ≤ 250 ms, nie blockierend; `prefers-reduced-motion` schaltet alles ab. Dialoge: Scrim-Token `--scrim` mit Blur, am Handy als Blatt von unten, Hintergrund-Tipp schließt.
 - Touch (`pointer: coarse`): Trefferflächen ≥ 44 px.
