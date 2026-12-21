@@ -105,7 +105,8 @@
         .pm-item.danger, .pm-item.danger .ic { color: var(--danger); }
         .pm-view { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 4px 10px; font-size: 14px; font-weight: 500; color: var(--ink); }
         .pm-view .ic { width: 18px; height: 18px; color: var(--mute); flex: none; }
-        .pm-view .hdr-sel { margin-left: auto; background-color: var(--well); box-shadow: none; }
+        .pm-view { white-space: nowrap; }
+        .pm-view .hdr-sel { margin-left: auto; min-width: 0; max-width: 150px; background-color: var(--well); box-shadow: none; }
         .pm-sep { height: 1px; margin: 4px 6px; background: var(--sep); }
         .pm-ava .ini { width: 100%; height: 100%; display: grid; place-items: center; }
 
@@ -139,7 +140,7 @@
         .dash-date { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; }
         .dash-date span { font-size: 15px; font-weight: 600; color: var(--ink); }
         .dash-date b { font-size: 15px; font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums; }
-        .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+        .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }   /* minmax: lange Getränkenamen dürfen die Spalte nicht verbreitern */
         /* Desktop (ab 1024 px): Dashboard zweispaltig, links Pegel + Verlauf, rechts Meilensteine + Session */
         @media (min-width: 1024px) {
             #dashView > .col { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-areas: "date date" "now ms" "chart list"; gap: 16px; align-items: start; }
@@ -484,6 +485,7 @@
             background: var(--toast-bg); color: var(--toast-ink); box-shadow: var(--pop); font-size: 14px; font-weight: 500; animation: toastIn .2s ease-out; }
         .toast:not(:has(button:not([hidden]))) { padding-right: 16px; }
         .toast .ic { width: 18px; height: 18px; color: var(--toast-err); }
+        #toastTxt { display: inline-flex; align-items: center; gap: 8px; }
         .toast button { flex: none; min-width: 44px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--toast-act); font-size: 14px; font-weight: 600; }
         .toast button:hover { background: rgba(255, 255, 255, .08); }
         @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } }
@@ -525,8 +527,8 @@
             .tabbar .bar-ava { width: 26px; height: 26px; flex: 0 0 26px; font-size: 11px; }
             .tabbar [aria-current="page"] .bar-ava { box-shadow: 0 0 0 2px var(--p1-soft), 0 0 0 3.5px var(--p1); }
             /* Eintragen (Plus) mit leicht goldenem Hintergrund, damit klar ist: hier kommt etwas Neues dazu */
-            body.adding, body.adding header { background: color-mix(in srgb, var(--p1-fill) var(--add-tint), var(--bg)); }
-            body.adding header { background: color-mix(in srgb, color-mix(in srgb, var(--p1-fill) var(--add-tint), var(--bg)) 82%, transparent); }
+            body.adding:has(#appView:not([hidden])), body.adding:has(#appView:not([hidden])) header { background: color-mix(in srgb, var(--p1-fill) var(--add-tint), var(--bg)); }
+            body.adding:has(#appView:not([hidden])) header { background: color-mix(in srgb, color-mix(in srgb, var(--p1-fill) var(--add-tint), var(--bg)) 82%, transparent); }
             /* Eintragen-Karte zusätzlich mit feinem Goldrand, damit sie auch im Dunkeln klar als „neu“ erkennbar ist */
             body.adding #entryCard { outline: 1.5px solid color-mix(in srgb, var(--p1-fill) 55%, transparent); outline-offset: -1.5px; }
         }
@@ -637,6 +639,7 @@
             <div class="badge-ic"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>
             <h2>Kein Zugang</h2>
             <p class="lead">Dein Konto ist für den PegelTracker noch nicht freigeschaltet.</p>
+            <button id="noAccessLogout" class="btn ghost" type="button">Abmelden</button>
         </div>
     </section>
 
@@ -1180,6 +1183,8 @@ const clearCache = () => { try { Object.keys(localStorage).filter(k => k.startsW
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('timeout')), ms))]);
 const isNetErr = e => !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(e && (e.message || e)));
 
+/* Sync-Status fürs Kontomenü; hier oben, weil setTab() beim Start (z. B. auf „Profil“) schon paintSync() aufruft */
+const SYNC = { last: null, err: false };
 const S = { user: null, role: null, people: [], viewId: null, drinks: [], custom: [], sessions: [], body: null, tab: 'add' };
 /* Startseite ist „Eintragen“; beim Neuladen bleibt die zuletzt offene Seite (gilt nur für diesen Tab/diese Sitzung) */
 try { const t = sessionStorage.getItem('pt-tab'); if (['add', 'bf', 'dash', 'hist', 'profile'].includes(t)) S.tab = t; } catch (e) {}
@@ -1225,7 +1230,7 @@ function toast(text, { action, onAction, error = false, ms } = {}) {
 }
 function hideToast() { clearTimeout(toast.t); $('#toast').hidden = true; }
 
-function banner(html) { const b = $('#banner'); b.hidden = !html; b.innerHTML = html || ''; }
+function banner(html, kind = 'info') { const b = $('#banner'); b.hidden = !html; b.innerHTML = html || ''; b.dataset.kind = html ? kind : ''; }
 function flash(text, ok = true) {
     const m = $('#entryMsg'); m.hidden = false; m.textContent = text;
     m.className = 'msg' + (ok ? ' ok' : '');
@@ -1289,7 +1294,7 @@ async function addDrink(d, btn = $('#confirmAdd')) {
     catch (e) {
         clearDone(btn);
         if (!picked && btn.id === 'confirmAdd') setPick(d);   /* Auswahl zurück, damit „nochmal“ ein Tipp ist */
-        flash(errorText(e), false); recompute(); render(); return false;
+        toast(errorText(e), { error: true }); recompute(); render(); return false;
     }
 }
 
@@ -1391,8 +1396,10 @@ function render() {
     $('#bfRo').hidden = viewingSelf();
     $('#readonlyCard').hidden = viewingSelf();
     $('#roName').textContent = me ? me.display_name : '';
-    if (S.body && S.body.missing.length && viewingSelf())
-        banner(`${ic('person')}<span>Für eine genaue Berechnung fehlen im Profil: <b>${S.body.missing.join(', ')}</b>. <a href="/konto.html?from=pegeltracker#app-pegeltracker">Jetzt ergänzen</a></span>`);
+    /* Profil-Hinweis: nur für den eigenen Bereich, verschwindet nach dem Ergänzen; Offline-/Fehlerhinweise haben Vorrang */
+    const bk = $('#banner').dataset.kind || '';
+    if (S.body && S.body.missing.length && viewingSelf()) { if (bk === '' || bk === 'profile') banner(`${ic('person')}<span>Für eine genaue Berechnung fehlen im Profil: <b>${S.body.missing.join(', ')}</b>. <a href="/konto.html?from=pegeltracker#app-pegeltracker">Jetzt ergänzen</a></span>`, 'profile'); }
+    else if (bk === 'profile') banner(null);
 
     /* aktueller Pegel */
     const cur = s ? valueAt(s.curve, now) : { bac: 0 };
@@ -1733,7 +1740,11 @@ $('#confirmAdd').onclick = async () => {
 $('#entryTime').addEventListener('input', () => { entryTimeTouched = $('#entryTime').value !== localInput(Date.now()); paintPick(); });
 $('#foodToggle').addEventListener('change', paintPick);
 /* Tippen auf den abgedunkelten Hintergrund schließt den Dialog (Ziel ist dann das <dialog> selbst, nicht .dlg) */
-document.querySelectorAll('dialog').forEach(dl => dl.addEventListener('click', e => { if (e.target === dl) dl.close(); }));
+document.querySelectorAll('dialog').forEach(dl => {
+    dl.addEventListener('click', e => { if (e.target === dl) dl.close(); });
+    /* offener Toast (z. B. „Gelöscht · Rückgängig“) bleibt nach dem Schließen sichtbar */
+    dl.addEventListener('close', () => { const t = $('#toast'); if (dl.contains(t)) (document.querySelector('dialog[open]') || document.body).append(t); });
+});
 $('#timeForm').onsubmit = e => { e.preventDefault(); saveTimeEdit(); };
 /* Manuelle Eingabe – gleiches Formular bei Eintragen (Präfix m) und Nachtragen (Präfix bm) */
 async function readManual(p, fail) {
@@ -1750,7 +1761,7 @@ async function readManual(p, fail) {
             const row = check(await sb.from('pegel_custom_drinks').upsert(d, { onConflict: 'user_id,name' }).select().single());
             S.custom = S.custom.filter(c => c.id !== row.id).concat(row).sort((a, b) => a.name.localeCompare(b.name));
             buildEntry();
-        } catch (err) { fail(errorText(err)); }
+        } catch (err) { toast('Nicht gemerkt: ' + errorText(err), { error: true }); }
     }
     return d;
 }
@@ -1825,7 +1836,7 @@ async function bfAdd(d, btn = $('#bfAdd')) {
     confirmBtn(btn, `${d.name} nachgetragen`);
     recompute(); render();
     try { await saving; }
-    catch (e) { clearDone(btn); if (!BF.pick && btn.id === 'bfAdd') BF.pick = d; bfMsg(errorText(e), false); }
+    catch (e) { clearDone(btn); if (!BF.pick && btn.id === 'bfAdd') BF.pick = d; toast(errorText(e), { error: true }); }
     recompute(); render();
 }
 document.addEventListener('click', e => {
@@ -2061,7 +2072,6 @@ function avaHtml(name, url) {
 const ROLE_LABELS = { admin: 'Admin', member: 'Mitglied', guest: 'Gast' };
 
 /* Sync-Anzeige im Kontomenü (wie JobTracker) */
-const SYNC = { last: null, err: false };
 function syncOk() { SYNC.last = new Date(); SYNC.err = false; paintSync(); }
 function syncFail() { SYNC.err = !isNetErr(arguments[0]); paintSync(); }
 function paintSync() {
@@ -2098,12 +2108,16 @@ async function loadMyAvatar() {
     } catch (e) { /* offline oder kein Bild → Symbol / Initialen */ }
     paintMyAvatar();
 }
-$('#logoutBtn').onclick = async () => { clearCache(); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); };
+$('#logoutBtn').onclick = $('#noAccessLogout').onclick = async () => { clearCache(); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); };
 
 $('#loginForm').onsubmit = async e => {
     e.preventDefault();
-    const m = $('#loginMsg'); m.hidden = true;
-    const { error } = await sb.auth.signInWithPassword({ email: $('#loginMail').value.trim(), password: $('#loginPw').value });
+    const m = $('#loginMsg'), btn = e.target.querySelector('[type=submit]'); m.hidden = true;
+    if (btn.disabled) return; btn.disabled = true;
+    let error;
+    try { ({ error } = await sb.auth.signInWithPassword({ email: $('#loginMail').value.trim(), password: $('#loginPw').value })); }
+    catch (err) { error = err; }
+    finally { btn.disabled = false; }
     if (error) { m.hidden = false; m.className = 'msg'; m.textContent = errorText(error); }
 };
 $('#forgotBtn').onclick = async () => {
@@ -2192,7 +2206,7 @@ function paintAll() {
     if (!entryTimeTouched) $('#entryTime').value = localInput(Date.now());
     recompute(); render();
     if (S.tab === 'bf') renderBackfill();   /* nach Neuladen auf „Nachtragen“ */
-    renderProfile();
+    renderProfile(); paintSync();
 }
 
 /* Live: jede Minute neu berechnen (Pegel, Meilensteine, Chart) */
@@ -2201,6 +2215,14 @@ setInterval(() => {
     if (!entryTimeTouched) { $('#entryTime').value = localInput(Date.now()); paintPick(); }
     render();
 }, 60e3);
+
+/* Nach über 30 min im Hintergrund läuft die Eintragszeit wieder mit „jetzt“ (sonst landet das nächste Getränk z. B. am Vortag) */
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 30 * MIN || !S.user || !S.body) return;
+    entryTimeTouched = false; $('#entryTime').value = localInput(Date.now()); paintPick(); render();
+});
 
 sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') {
