@@ -2108,7 +2108,9 @@ async function loadMyAvatar() {
     } catch (e) { /* offline oder kein Bild → Symbol / Initialen */ }
     paintMyAvatar();
 }
-$('#logoutBtn').onclick = $('#noAccessLogout').onclick = async () => { clearCache(); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); };
+$('#logoutBtn').onclick = $('#noAccessLogout').onclick = async () => { clearCache(); let error; try { ({ error } = await sb.auth.signOut({ scope: 'local' })); } catch (e) { error = e; }
+    if (error) { try { localStorage.removeItem(sb.auth.storageKey); } catch (e) {} }   /* offline: Sitzung auf diesem Gerät selbst entfernen */
+    location.reload(); };
 
 $('#loginForm').onsubmit = async e => {
     e.preventDefault();
