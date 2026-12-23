@@ -18,7 +18,7 @@ Neu ist nur die **Anordnung**: Tab-Leiste unten am Handy, ein großer Haupt-Butt
 Pro App nur den Akzent setzen (Standard ist das PegelTracker-Gold):
 
 ```css
-:root { --ds-accent: #b45309; --ds-accent-fill: #f2b445; --ds-accent-soft: #fdf0e1; --ds-on-accent: #1c1c1e; }
+:root { --ds-accent: #8a6200; --ds-accent-fill: #f2b445; --ds-accent-soft: #fbf1d8; --ds-on-accent: #1c1c1e; }
 ```
 
 Dunkles Design wie bisher über die Klasse `.dark` an `<html>` (localStorage `overall-theme`).

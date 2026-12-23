@@ -17,7 +17,7 @@
     --ds-bg: #f2f2f7; --ds-card: #fff; --ds-well: #f2f2f7; --ds-hover: #e9e9ef; --ds-line: #e2e2e7; --ds-sep: rgba(60, 60, 67, .14);
     --ds-ink: #1c1c1e; --ds-text: #3a3a3c; --ds-mute: #6c6c70;
     /* App-Akzent: Text/Symbole, gefüllte Fläche, zarte Fläche, Schrift auf der Fläche (Standard: PegelTracker-Gold) */
-    --ds-accent: #b45309; --ds-accent-fill: #f2b445; --ds-accent-soft: #fdf0e1; --ds-on-accent: #1c1c1e;
+    --ds-accent: #8a6200; --ds-accent-fill: #f2b445; --ds-accent-soft: #fbf1d8; --ds-on-accent: #1c1c1e;
     --ds-ok: #1d7a34; --ds-ok-soft: #e5f4e8; --ds-warn: #9a5b00; --ds-warn-soft: #fff1e0; --ds-danger: #d70015; --ds-danger-soft: #ffe6e8;
     --ds-radius: 18px; --ds-radius-s: 12px;
     --ds-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 14px rgba(0, 0, 0, .04);

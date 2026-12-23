@@ -50,8 +50,8 @@ Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN. Sprache in UI, K
 ## Design-Tokens (`:root`, dunkel unter `.dark`)
 - Flächen: `--bg #f2f2f7`, `--card #fff`, `--well`, `--hover`, `--line`, `--sep`; dunkel Karten `#1c1c1e` auf Schwarz.
 - Text: `--ink #1c1c1e`, `--text #3a3a3c`, `--mute #6c6c70`.
-- Akzent Bernstein: `--p1 #b45309` (Text/Symbole), `--p1-fill #f2b445` (Flächen), `--p1-soft #fdf0e1`, `--on-p1 #1c1c1e`.
-- Koffein: `--caf #8a5a2b`, `--caf-soft`. Status: `--ok`, `--danger`, `--warn` (+ `-soft`).
+- Akzent Biergold: `--p1 #8a6200` (Text/Symbole), `--p1-fill #f2b445` (Flächen), `--p1-soft #fbf1d8`, `--on-p1 #1c1c1e`.
+- Koffein: `--caf #6f4536`, `--caf-soft`. Status: `--ok`, `--danger`, `--warn` (+ `-soft`).
 - Pegelstufen `--lv0` … `--lv4` (Grün → Rot; Grenzen 0 / <0,3 / 0,3 / 0,5 / 1,1 ‰), Zuordnung in `bacColor()`.
 - `--radius 18px`, `--radius-s 12px`, `--shadow`, `--pop`, `--font` (Systemschrift/SF). Overlay: `--scrim`, Toast `--toast-bg|ink|act|err`.
 - Aliasse für `ios-nav.js`: `--border`, `--accent`, `--card-hover`, `--muted`.
